@@ -1,0 +1,8 @@
+logs/
+preferences.json
+reminders.json
+reminder-state.json
+startup-error.txt
+reminder-error.txt
+*.progress.json
+*.summary.json

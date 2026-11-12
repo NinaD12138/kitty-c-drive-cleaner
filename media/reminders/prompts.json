@@ -1,0 +1,55 @@
+[
+  {
+    "key": "mountain",
+    "alpha": false,
+    "prompt": "Use case: stylized-concept. Asset type: square desktop-pet animation background. Premium warm cinematic 3D plush-toy rendering, soft realistic fur/fabric, ambient occlusion, rounded cute proportions, richly detailed but clear at desktop-pet scale, no text, no labels, no watermarks. A mountain summit at early sunrise above a sea of clouds, distant blue layered peaks and a warm rising orange sun. A foreground rocky ascending hiking trail enters lower left and reaches a broad safe flat summit ledge across the lower third; space on this ledge for a small character to stand or meditate. Serene inviting sunrise, no people, no animals, no character, no hiking equipment. Square composition, environment only."
+  },
+  {
+    "key": "water-room",
+    "alpha": false,
+    "prompt": "Use case: stylized-concept. Asset type: square desktop-pet animation background. Premium warm cinematic 3D plush-toy rendering, soft realistic fur/fabric, ambient occlusion, rounded cute proportions, richly detailed but clear at desktop-pet scale, no text, no labels, no watermarks. A cozy modern home-office break corner that harmonizes with a warm computer desk scene. A clean freestanding water dispenser is on the right third, with its visible spout at about 48 percent of image height and room in front of it for a small plush mascot to hold a cup. The left half has uncluttered walking floor, hints of a desk and monitor at far left, warm wood and cream walls. A tiny plate of lemon slices sits beside the dispenser. No people, no animals, no character. Square composition, environment only."
+  },
+  {
+    "key": "gym",
+    "alpha": false,
+    "prompt": "Use case: stylized-concept. Asset type: square desktop-pet animation background. Premium warm cinematic 3D plush-toy rendering, soft realistic fur/fabric, ambient occlusion, rounded cute proportions, richly detailed but clear at desktop-pet scale, no text, no labels, no watermarks. A sunlit Pilates studio with warm wood floor, floor-to-ceiling windows, a soft wall mirror and leafy plant in the corner. A simple muted pink exercise mat lies horizontally across the lower-middle area, broad enough for a small plush mascot to do Pilates on, with clear open space above it. Warm healthy peaceful atmosphere, no people, no animals, no character, no lettering. Square composition, environment only."
+  },
+  {
+    "key": "hiker-atlas",
+    "alpha": true,
+    "ref": true,
+    "prompt": "Use case: stylized-concept. Asset type: transparent character animation atlas, STRICTLY 2 columns by 2 rows, four equal rectangular cells with generous transparent margins. Supporting reference image is for the SAME Hello Kitty plush character identity, face, white fur, red bow and black glasses, NOT for the background. Premium warm cinematic 3D plush-toy rendering, soft realistic fur/fabric, ambient occlusion, rounded cute proportions, richly detailed but clear at desktop-pet scale, no text, no labels, no watermarks. In all four cells character wears the SAME sage hiking jacket, small tan hiking backpack and hiking boots, cute compact plush anatomy. Top left: full-body three-quarter hiking uphill with left leg raised and trekking arms. Top right: SAME size and camera, hiking uphill opposite step, right leg raised. Bottom left: full-body back three-quarter view standing still looking outward at a sunrise (sun NOT included), backpack visible. Bottom right: full-body front three-quarter view seated cross-legged with paws on knees and eyes gently closed, meditating. No ground, no shadows beyond subtle contact, no scenery, no cell separators. True transparent alpha. Consistent character scale, entire bodies fully inside their cells, no cropping."
+  },
+  {
+    "key": "water-atlas",
+    "alpha": true,
+    "ref": true,
+    "prompt": "Use case: stylized-concept. Asset type: transparent character animation atlas, STRICTLY 3 columns by 2 rows, six equal rectangular cells, generous transparent margins, no dividers. Supporting reference image is for SAME Hello Kitty plush identity, white fur, red bow, black glasses and cozy gray hoodie, NOT background. Premium warm cinematic 3D plush-toy rendering, soft realistic fur/fabric, ambient occlusion, rounded cute proportions, richly detailed but clear at desktop-pet scale, no text, no labels, no watermarks. Row 1 left: upper/full-body friendly lean toward viewer holding an empty clear glass in one paw and waving with other paw raised left. Row 1 middle: SAME pose and scale, wave paw raised right. Row 1 right: full-body standing side/three-quarter facing right, extending empty clear glass in front at chest height as if filling from a dispenser, dispenser NOT included. Row 2 left: full-body three-quarter holding a clear glass of lemon water with ice tilted to the face, visibly drinking. Row 2 middle: full-body walking toward left in one stride, small glass in paw. Row 2 right: SAME walking character opposite stride. Cute consistent plush anatomy and same physical size, six isolated complete sprites. No floor or scenery. True transparent alpha, no lettering, no watermarks."
+  },
+  {
+    "key": "pilates-atlas",
+    "alpha": true,
+    "ref": true,
+    "prompt": "Use case: stylized-concept. Asset type: transparent Pilates pose animation atlas, STRICTLY 4 columns by 2 rows, eight equal rectangular cells with generous margins, no dividers. Supporting reference is for SAME Hello Kitty plush identity, white fur, red bow, black glasses, NOT clothing/background. Premium warm cinematic 3D plush-toy rendering, soft realistic fur/fabric, ambient occlusion, rounded cute proportions, richly detailed but clear at desktop-pet scale, no text, no labels, no watermarks. Mascot wears a modest fitted rose sports tank, white pleated tennis skirt with built-in sports shorts, and simple sport shoes; healthy athletic yet compact soft plush proportions, no exaggerated human anatomy or sexual framing. Eight complete side/three-quarter full-body poses, consistent scale and camera. Row 1 col1: tabletop all fours neutral spine. Row1 col2: gentle cat stretch rounded back. Row1 col3: side-lying leg lift with top leg lowered. Row1 col4: same side-lying with top leg lifted. Row2 col1: supine knees bent, bridge starting hips low. Row2 col2: same bridge with hips raised, controlled and not extreme. Row2 col3: seated gentle side bend left. Row2 col4: seated gentle side bend right. No yoga mat, no floor, no scenery or props. Entire bodies inside each cell, true transparent alpha, no text or watermark."
+  },
+  {
+    "key": "water-atlas-alpha",
+    "mode": "built-in image_gen edit",
+    "prompt": "Remove the beige scene background to genuine transparent alpha while preserving the six water-reminder poses, glasses, cup, ice and lemon water; keep the same 3 columns by 2 rows."
+  },
+  {
+    "key": "hiker-no-glasses",
+    "mode": "built-in image_gen edit",
+    "prompt": "Use case: precise-object-edit. Edit target: attached 2-by-2 transparent Hello Kitty hiking character atlas. CHANGE ONLY THE FACES / EYEWEAR on the existing four sprites. Completely remove all black eyeglasses, lenses, bridge and temple arms from EVERY pose, including the back-three-quarter pose. Restore the original classic Hello Kitty face: two small solid black oval bead eyes, a small yellow oval nose, three neat whiskers on each visible cheek, no eyebrows, no mouth. The front-facing meditation pose must also have the classic small OPEN black oval eyes, not glasses and not squint lines. The hiking poses must have clearly intact black bead eyes with no glasses remnants. Preserve the exact four-cell 2-column 2-row arrangement, sprite positions, relative sizes, head silhouettes, red bows, warm plush 3D texture, sage hiking outfits, tan backpacks, boots, hands and all existing body poses. Rear head stays naturally rear-facing; do not add eyes to the back of the head. Preserve genuine transparent alpha, including gaps around and between sprites. No scene, no text, no watermark. Do not change any clothing, body, backpack, pose or atlas layout."
+  },
+  {
+    "key": "hiker-eye-face-proportions",
+    "mode": "built-in image_gen edit",
+    "prompt": "Precise edit of attached transparent 2x2 hiking character sprite atlas. Apply the user's proportional refinement consistently in ALL FOUR poses: make the face/head about 15 percent smaller in width and height, keeping its attachment to the neck and all original poses; make the visible solid black oval bead eyes about 60 percent larger than the existing tiny eyes. Keep classic simple Hello Kitty bead-eye design: black oval eyes, no iris rings or colored pupils, yellow oval nose, neat whiskers, no mouth, absolutely no glasses. The rear-view sprite has no eyes on the back of the head but must have the same smaller head proportion. Preserve red bow, plush 3D fur, sage hiking jacket, tan backpack, boots and body sizes exactly. Preserve the same 2 columns by 2 rows and each sprite's body position, with true transparent alpha background. Do not crop any character, add scenery, text or props. Only adjust head/face proportions and eye size. The difference should be clearly visible at small desktop pet scale."
+  },
+  {
+    "key": "hiker-rest-small-eyes",
+    "mode": "built-in image_gen edit",
+    "prompt": "Precise edit of image 1 (the 2x2 hiking Hello Kitty transparent atlas). Images 2 and 3 are supporting references for the other Kitty characters' restrained cute facial proportions and calm closed-eye expression, not for eyeglasses or clothing. Refine only the eyes in image 1: on the two upper hiking poses reduce the current oversized eyes by about 30 percent (to 70 percent of current eye size), using the classic small solid black oval Hello Kitty bead eyes, not big anime eyes. Keep the current smaller head/face size exactly as it is; do not enlarge the head. On the lower-right seated meditation pose CLOSE BOTH EYES peacefully using two short gently curved black eyelid lines, similar to the calm expression in the references. The back-view pose stays naturally without visible eyes. No eyeglasses anywhere in any pose. Preserve yellow nose, red bows, three whiskers on each visible cheek, no mouth, same white plush 3D texture, same hiking clothes, backpack, boots and four body poses. Preserve 2 columns by 2 rows, original framing and character placement, entire bodies inside each cell, genuine transparent alpha between and around sprites. No background, no text, no watermark. Only fix eye size and the seated closed eyes; preserve everything else."
+  }
+]

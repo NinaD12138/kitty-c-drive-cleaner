@@ -1,9 +1,9 @@
 @echo off
 cd /d "%~dp0"
-if not exist "%~dp0KittyCleaner.ps1" goto missing
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0Launch.ps1"
+if not exist "%~dp0src\Launch.ps1" goto missing
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0src\Launch.ps1" %*
 if errorlevel 1 (
- echo Startup failed. See startup-error.txt.
+ echo Startup failed. See data\startup-error.txt.
  pause
 )
 exit /b

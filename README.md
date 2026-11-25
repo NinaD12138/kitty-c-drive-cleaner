@@ -1,12 +1,16 @@
-# KittyCleaner 7
+# KittyCleaner
 
-Windows 桌宠，提供 C 盘缓存清理、个人文件迁移和自定义休息提醒。使用 Windows PowerShell 5.1，无需安装 Python 或第三方运行库。
+Windows 桌宠：C 盘缓存清理、文件迁移与休息提醒。
+
+**[下载最新版](https://github.com/NinaD12138/KittyCleaner/releases/latest/download/KittyCleaner-v7.zip)** · 解压后双击 **Start.cmd**。
+
+使用系统自带 PowerShell 5.1，无需安装 Python 或第三方运行库。
 
 ## 运行
 
 下载完整 ZIP，解压到普通文件夹，退出旧桌宠，再双击 `Start.cmd`。需要 Windows 10 / 11、系统媒体解码支持。桌宠和提醒不需要管理员权限；执行清理时才申请授权。
 
-升级时可复制原来的 `preferences.json`、`reminders.json`、`reminder-state.json` 到新文件夹，保留自己的提醒设置。不要把旧脚本覆盖到新版。
+请解压到新文件夹，不要把旧脚本覆盖到新版。设置和记录统一保存在 `data/`；升级可复制原来的 `data/`。从旧平铺版升级时，也可把原来的三个提醒配置 JSON 放进新文件夹根目录，启动时会导入 `data/`，不覆盖已有设置。
 
 ## 操作
 
@@ -17,7 +21,7 @@ Windows 桌宠，提供 C 盘缓存清理、个人文件迁移和自定义休息
 
 ## 清理范围
 
-任务表集中在 `Cleanup-Tasks.ps1`，界面和结果根据实际任务数显示进度。
+任务表集中在 `src/Cleanup-Tasks.ps1`，界面和结果根据实际任务数显示进度。
 
 | 任务 | 内容 |
 | --- | --- |
@@ -40,7 +44,18 @@ Windows 旧组件清理作为独立操作，需要确认；分析成功且至少
 
 日志采用追加写入，进度文件原子替换且最多每秒更新一次。不会在 C 盘复制一份缓存作为备份。系统任务没有确认结束时，不显示成功，也不询问下一次深度清理。
 
-## 代码结构
+## 目录结构
+
+```text
+KittyCleaner/
+├── Start.cmd        # 启动入口
+├── README.md
+├── src/             # 程序源码
+├── assets/          # 动画与图片
+└── tests/           # 隔离回归测试
+```
+
+`data/` 为运行时生成的设置和日志目录，不提交到仓库。以下源码均位于 `src/`：
 
 - `Cleanup-Engine.ps1`：单次运行上下文、任务调度、结果与终态。
 - `Cleanup-Tasks.ps1`：任务表、缓存分类、系统进程和服务适配。
@@ -53,7 +68,7 @@ Windows 旧组件清理作为独立操作，需要确认；分析成功且至少
 ## 验证
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\KittyCleaner.ps1 -SelfTest
+powershell -NoProfile -ExecutionPolicy Bypass -File .\src\Launch.ps1 -SelfTest
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Run.Tests.ps1
 ```
 

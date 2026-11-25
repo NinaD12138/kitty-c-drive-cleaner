@@ -1,10 +1,21 @@
 ﻿$ErrorActionPreference='Stop'
-$base=Split-Path $PSScriptRoot -Parent
-foreach($module in @('Storage','Job-State','Space-Guard','Cleanup-Files','Cleanup-Tasks')){. (Join-Path $base ($module+'.ps1'))}
+$base=Join-Path (Split-Path $PSScriptRoot -Parent) 'src'
+foreach($module in @('App-Paths','Storage','Job-State','Space-Guard','Cleanup-Files','Cleanup-Tasks')){. (Join-Path $base ($module+'.ps1'))}
 function Assert($condition,[string]$message){if(-not $condition){throw $message}}
 $scratch=Join-Path $PSScriptRoot ('.scratch-'+[guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($scratch)
 try{
+ $paths=Get-AppPaths
+ Assert ($paths.Source -eq $base -and $paths.Root -eq (Split-Path $base -Parent)) 'Application layout root incorrect'
+ Assert ($paths.Assets -eq (Join-Path $paths.Root 'assets') -and $paths.Data -eq (Join-Path $paths.Root 'data')) 'Assets/data paths incorrect'
+ $legacy=Join-Path $scratch 'legacy';[void][IO.Directory]::CreateDirectory($legacy)
+ [IO.File]::WriteAllText((Join-Path $legacy 'preferences.json'),'{"automaticCleanup":true}')
+ $testPaths=[pscustomobject]@{Root=$legacy;Data=(Join-Path $legacy 'data')}
+ Initialize-AppData $testPaths
+ [IO.File]::WriteAllText((Join-Path $legacy 'preferences.json'),'{"automaticCleanup":false}')
+ Initialize-AppData $testPaths
+ Assert ((Get-Content (Join-Path $testPaths.Data 'preferences.json') -Raw | ConvertFrom-Json).automaticCleanup) 'Legacy import overwrote existing settings'
+ 'PASS: source/assets/data layout and non-overwriting legacy settings import.'
  $cache=Join-Path $scratch 'cache';[void][IO.Directory]::CreateDirectory((Join-Path $cache 'nested\empty'))
  foreach($name in @('new.tmp','readonly.tmp','locked.tmp','system.tmp','nested\old.tmp')){[IO.File]::WriteAllText((Join-Path $cache $name),'12345')}
  [IO.File]::SetAttributes((Join-Path $cache 'readonly.tmp'),[IO.FileAttributes]::ReadOnly)

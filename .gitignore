@@ -1,3 +1,4 @@
+data/
 logs/
 preferences.json
 reminders.json
@@ -6,3 +7,4 @@ startup-error.txt
 reminder-error.txt
 *.progress.json
 *.summary.json
+tests/.scratch-*/

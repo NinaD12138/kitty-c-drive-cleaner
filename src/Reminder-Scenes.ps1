@@ -33,8 +33,8 @@ function Initialize-ReminderCanvas {
  $script:sceneCardBody=New-Object Windows.Controls.TextBlock;$script:sceneCardBody.FontSize=21;$script:sceneCardBody.Margin='0,18,0,0';$script:sceneCardBody.TextWrapping='Wrap';[void]$cardStack.Children.Add($script:sceneCardBody)
  [void]$script:sceneCanvas.Children.Add($script:sceneCard);[void]$surface.Children.Add($script:reminderView)
  $script:reminderSkip=New-Object Windows.Controls.Button;$script:reminderSkip.Content='跳过';$script:reminderSkip.Padding='14,7';$script:reminderSkip.Margin='8';$script:reminderSkip.HorizontalAlignment='Right';$script:reminderSkip.VerticalAlignment='Bottom';$script:reminderSkip.Background='#F8FFF4F9';$script:reminderSkip.Foreground='#A33865';$script:reminderSkip.Visibility='Collapsed'
- $script:reminderSkip.Add_Click({Stop-ReminderAnimation 'Skipped'});[void]$surface.Children.Add($script:reminderSkip)
- $script:reminderStatus=New-Object Windows.Controls.TextBlock;$script:reminderStatus.TextWrapping='Wrap';$script:reminderStatus.TextAlignment='Center';$script:reminderStatus.VerticalAlignment='Center';$script:reminderStatus.HorizontalAlignment='Center';$script:reminderStatus.Foreground='#A33865';$script:reminderStatus.Visibility='Collapsed';[Windows.Controls.Grid]::SetRow($script:reminderStatus,0);[void]$status.Parent.Children.Add($script:reminderStatus)
+ $script:reminderSkip.Add_Click({Stop-ReminderAnimation 'Skipped'});
+ $script:reminderStatus=New-Object Windows.Controls.TextBlock;$script:reminderStatus.TextWrapping='Wrap';$script:reminderStatus.TextAlignment='Center';$script:reminderStatus.VerticalAlignment='Center';$script:reminderStatus.HorizontalAlignment='Center';$script:reminderStatus.Foreground='#A33865';$script:reminderStatus.Visibility='Collapsed';
 }
 function Set-ReminderActor($brushA,$brushB,[double]$mix,[double]$left,[double]$top,[double]$size,[double]$angle=0,[double]$scale=1) {
  $script:actorA.Fill=$brushA;$script:actorB.Fill=$brushB;$script:actorA.Opacity=1-$mix;$script:actorB.Opacity=$mix
@@ -73,11 +73,11 @@ function Draw-ReminderFrame($item,$frame) {
    [Windows.Controls.Canvas]::SetTop($script:sceneShadow,410);$script:sceneShadow.Opacity=.12
   }
   default {
-   $script:actorA.Opacity=0;$script:actorB.Opacity=0;$script:sceneShadow.Opacity=0;$script:sceneCard.Visibility='Visible';$script:sceneCardTitle.Text=$item.Name;$script:sceneCardBody.Text=$item.Message
+   $script:actorA.Opacity=0;$script:actorB.Opacity=0;$script:sceneShadow.Opacity=0;$script:sceneCard.Visibility='Collapsed'
   }
  }
  $second=Format-ReminderCountdown $frame.StageRemaining
- if($item.Message){$message=$item.Message;if($message.Length -gt 30){$message=$message.Substring(0,30)+'…'};$second+=' · '+$message}
+ if($item.Message){$message=$item.Message;$second+=' · '+$message}
  $caption=if($item.Kind -eq 'Eye'){'休息一下吧~'}else{$item.Name+' · '+$frame.Stage.Title}
- $script:reminderStatus.Text=$caption+"`n"+$second
+ $script:reminderStatus.Text=$caption+"`n"+$second;Update-PetNotice 'Reminder' $script:reminderStatus.Text
 }

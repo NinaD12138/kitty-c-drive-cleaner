@@ -9,6 +9,7 @@ $script:prompted = @{
 function Save-CleanupDisplay($state, $summary) {
     $script:lastCleanupResult = if ($summary) { Format-CleanupSummary $summary } else { [string]$state.Reason }
     if (-not $script:lastCleanupResult) { $script:lastCleanupResult = '本次任务未完成。' }
+    Show-PetNotice 'Cleanup' 'Kitty · 清理结果' $script:lastCleanupResult
     $script:logsNeedCleanup = $true
     if ($script:resultBox) { $script:resultBox.Text = $script:lastCleanupResult }
 }
@@ -83,7 +84,6 @@ function Complete-CleanupJob($state, $summary) {
     $status.UpdateLayout()
     $pet.UpdateLayout()
     if (-not $script:activeReminder) {
-        Show-Options
         Refresh-Results
     }
     if ($summary.Mode -eq 'Basic' -and -not $summary.DryRun -and -not $script:prompted.ContainsKey($script:runId)) {
@@ -126,7 +126,6 @@ function Update-CleanupJob {
                 '本次流程中断，请查看结果'
             } 
         }
-        Show-Options
         Refresh-Results
         return
     }
@@ -142,7 +141,6 @@ function Update-CleanupJob {
                 $script:busy = $false
                 $script:pendingDeep = $null
                 $status.Text = '任务进程已退出，未收到有效完成结果'
-                Show-Options
                 Refresh-Results
             }
         } catch {
@@ -166,18 +164,9 @@ function Start-Cleanup([ValidateSet('Basic', 'Deep')][string]$Mode = 'Basic') {
             return
         }
     }
-    if (-not $script:acting) {
-        $script:acting = $true
-        $script:animationDeadline = (Get-Date).AddSeconds(10)
-        $idle.Pause()
-        $idle.Visibility = 'Collapsed'
-        $action.Visibility = 'Visible'
-        $action.Position = [timespan]::Zero
-        $action.Play()
-    }
     if ($Mode -eq 'Basic' -and -not $script:armed) {
-        $question = "开启单击基础清理？`n`n依次处理 C 盘用户临时文件、系统临时文件、浏览器、图形和错误报告缓存、快速安全扫描、更新下载缓存及系统存储感知。Windows 旧系统组件由后续深度清理单独处理。`n`n临时文件和更新下载缓存不设天数限制，尝试删除全部普通文件并移除空目录；占用、权限不足、系统属性与链接项跳过并记录。永久删除，不进入回收站。更新服务将临时停止并恢复，正在维护系统时跳过更新缓存。系统存储感知遵循你已有的规则。需要管理员授权。以后单击直接执行，结束后询问是否深度清理。"
-        if ([Windows.MessageBox]::Show($pet, $question, '开启单击基础清理', 'YesNo', 'Warning') -ne 'Yes') {
+        $question = "开始清理C盘？`n`n依次处理 C 盘用户临时文件、系统临时文件、浏览器、图形和错误报告缓存、快速安全扫描、更新下载缓存及系统存储感知。Windows 旧系统组件由后续深度清理单独处理。`n`n临时文件和更新下载缓存不设天数限制，尝试删除全部普通文件并移除空目录；占用、权限不足、系统属性与链接项跳过并记录。永久删除，不进入回收站。更新服务将临时停止并恢复，正在维护系统时跳过更新缓存。系统存储感知遵循你已有的规则。需要管理员授权。以后从右键菜单发起清理，结束后询问是否深度清理。"
+        if ([Windows.MessageBox]::Show($pet, $question, '清理C盘', 'YesNo', 'Warning') -ne 'Yes') {
             $status.Text = '未开启基础清理'
             return 
         }
@@ -211,6 +200,7 @@ function Start-Cleanup([ValidateSet('Basic', 'Deep')][string]$Mode = 'Basic') {
         } else {
             '正在启动基础清理…' 
         }
+        Show-PetNotice 'Cleanup' 'Kitty · 清理进度' $status.Text
         Refresh-Results
     } catch {
         $script:busy = $false

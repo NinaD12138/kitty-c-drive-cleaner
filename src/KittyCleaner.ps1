@@ -17,7 +17,7 @@ if ($SelfTest) {
             throw ($errors | Out-String)
         }
     }
-    foreach ($name in @('idle.mp4', 'action.mp4')) {
+    foreach ($name in @('idle.mp4', 'clips\car-window.mp4', 'clips\hammer-smash.mp4')) {
         if (-not (Test-Path -LiteralPath (Join-Path $assetRoot $name))) {
             throw "Missing $name" 
         } 
@@ -43,23 +43,34 @@ if (-not $script:desktopOwns) {
     return
 }
 [xml]$xml = @'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Kitty Cleaner 7" Width="290" Height="363" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize" Topmost="True">
- <Border Background="#FFF6F9" CornerRadius="18" Padding="8" BorderBrush="#F5A8C5" BorderThickness="1">
-  <Grid><Grid.RowDefinitions><RowDefinition Height="62"/><RowDefinition Height="*"/><RowDefinition Height="20"/></Grid.RowDefinitions>
-   <TextBlock x:Name="Status" Text="单击清理 · 双击更多" TextWrapping="Wrap" TextAlignment="Center" Foreground="#A33865" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-   <Grid Grid.Row="1" x:Name="Surface" Background="Transparent"><MediaElement x:Name="Idle" LoadedBehavior="Manual" UnloadedBehavior="Manual" Stretch="UniformToFill" IsMuted="True" IsHitTestVisible="False"/><MediaElement x:Name="Action" LoadedBehavior="Manual" UnloadedBehavior="Manual" Stretch="UniformToFill" IsMuted="True" Visibility="Collapsed" IsHitTestVisible="False"/></Grid>
-   <TextBlock Grid.Row="2" Text="拖动移动位置 · 右键退出" FontSize="10" Foreground="#AA758B" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Kitty Cleaner 7.1" Width="290" Height="290" MinWidth="150" MinHeight="150" MaxWidth="800" MaxHeight="800" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize" Topmost="True">
+ <Grid Background="Transparent">
+  <Grid x:Name="Surface" Background="Transparent" ClipToBounds="True">
+   <MediaElement x:Name="Idle" LoadedBehavior="Manual" UnloadedBehavior="Manual" Stretch="UniformToFill" IsMuted="True" IsHitTestVisible="False"/>
+   <MediaElement x:Name="Action" LoadedBehavior="Manual" UnloadedBehavior="Manual" Stretch="UniformToFill" IsMuted="True" Visibility="Collapsed" IsHitTestVisible="False"/>
   </Grid>
- </Border>
+  <TextBlock x:Name="Status" Visibility="Collapsed"/>
+  <Thumb x:Name="ResizeNW" Tag="NW" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Top" Cursor="SizeNWSE"><Thumb.Template><ControlTemplate><Border Background="Transparent"/></ControlTemplate></Thumb.Template></Thumb>
+  <Thumb x:Name="ResizeNE" Tag="NE" Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="SizeNESW"><Thumb.Template><ControlTemplate><Border Background="Transparent"/></ControlTemplate></Thumb.Template></Thumb>
+  <Thumb x:Name="ResizeSW" Tag="SW" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Bottom" Cursor="SizeNESW"><Thumb.Template><ControlTemplate><Border Background="Transparent"/></ControlTemplate></Thumb.Template></Thumb>
+  <Thumb x:Name="ResizeSE" Tag="SE" Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE"><Thumb.Template><ControlTemplate><Border Background="Transparent"/></ControlTemplate></Thumb.Template></Thumb>
+ </Grid>
 </Window>
 '@
 $pet = [Windows.Markup.XamlReader]::Load((New-Object Xml.XmlNodeReader $xml))
 $idle = $pet.FindName('Idle')
 $action = $pet.FindName('Action')
 $surface = $pet.FindName('Surface')
+# Clip the shared surface so videos and reminder scenes have the same rounded outline.
+$surface.Add_SizeChanged({ param($sender, $event)
+    $radius = [Math]::Min($sender.ActualWidth, $sender.ActualHeight) * 0.08
+    $bounds = New-Object Windows.Rect(0, 0, $sender.ActualWidth, $sender.ActualHeight)
+    $sender.Clip = New-Object Windows.Media.RectangleGeometry($bounds, $radius, $radius)
+})
+
 $status = $pet.FindName('Status')
 $idle.Source = [uri](Join-Path $assetRoot 'idle.mp4')
-$action.Source = [uri](Join-Path $assetRoot 'action.mp4')
+$script:actionClips = @((Join-Path $assetRoot 'clips\car-window.mp4'), (Join-Path $assetRoot 'clips\hammer-smash.mp4'))
 $pet.Left = [Math]::Max(0, [Windows.SystemParameters]::WorkArea.Right - 320)
 $pet.Top = [Math]::Max(0, [Windows.SystemParameters]::WorkArea.Bottom - 365)
 $script:busy = $false
@@ -90,7 +101,8 @@ function Get-SpaceDisplay {
 }
 function Refresh-Results {
     if ($script:spaceBox) {
-        $script:spaceBox.Text = Get-SpaceDisplay 
+        $display = Get-SpaceDisplay
+        $script:spaceBox.Text = if ($script:busy) { $display } else { ($display -split "`r?`n")[0] } 
     }
     if ($script:resultBox) {
         $script:resultBox.Text = if ($script:busy) { '正在处理，本次结果将在完成后显示。' }
@@ -116,6 +128,23 @@ function Open-Tool($uri) {
         [void][Windows.MessageBox]::Show($_.Exception.Message) 
     } 
 }
+function Start-RandomPetAnimation {
+    if ($script:acting -or $script:activeReminder -or $script:promptOpen -or $script:resizing) { return }
+    $clip = Get-Random -InputObject $script:actionClips
+    if (-not [IO.File]::Exists($clip)) {
+        Show-PetNotice 'Animation' '动画无法播放' '动画文件缺失，请完整解压桌宠文件夹。'
+        return
+    }
+    $action.Stop()
+    $action.Source = [uri]$clip
+    $script:acting = $true
+    $script:animationDeadline = (Get-Date).AddSeconds(20)
+    $idle.Pause()
+    $idle.Visibility = 'Collapsed'
+    $action.Visibility = 'Visible'
+    $action.Position = [timespan]::Zero
+    $action.Play()
+}
 function Restore-Idle {
     $action.Stop()
     $action.Visibility = 'Collapsed'
@@ -127,9 +156,16 @@ function Restore-Idle {
 $idle.Add_MediaEnded({
         $idle.Position = [timespan]::Zero; $idle.Play() 
     })
+$action.Add_MediaOpened({
+        if ($script:acting -and $action.NaturalDuration.HasTimeSpan) {
+            $script:animationDeadline = (Get-Date).AddSeconds($action.NaturalDuration.TimeSpan.TotalSeconds + 1)
+        }
+    })
 $action.Add_MediaEnded({
         Restore-Idle 
     })
+. (Join-Path $base 'Pet-Window.ps1')
+Initialize-PetCorners
 . (Join-Path $base 'Cleanup-Ui.ps1')
 . (Join-Path $base 'Reminders.ps1')
 $script:watch = New-Object Windows.Threading.DispatcherTimer
@@ -141,6 +177,7 @@ $script:watch.Add_Tick({
         } else {
             Update-CleanupJob 
         }
+        if ($script:busy) { Update-PetNotice 'Cleanup' $status.Text }
         if ($script:logsNeedCleanup -and -not $script:busy) {
             if (Clear-StoredCleanupLogs $paths) {
                 $script:logsNeedCleanup = $false
@@ -156,13 +193,15 @@ function Show-Options {
     if ($script:panel -and $script:panel.IsVisible) {
         Refresh-Results
         [void]$script:panel.Activate()
-        return 
+        return
     }
     $w = New-Object Windows.Window
     $script:panel = $w
-    $w.Title = 'Kitty · 更多操作'
-    $w.Width = 520
+    $w.Title = 'Kitty · 设置与清理'
+    $w.Width = 570
     $w.Height = 650
+    $w.MinWidth = 540
+    $w.MinHeight = 600
     $w.Background = '#FFF5FA'
     $w.FontFamily = 'Microsoft YaHei UI'
     $w.WindowStartupLocation = 'CenterScreen'
@@ -173,81 +212,115 @@ function Show-Options {
     $stack.Margin = '22'
     $scroll.Content = $stack
     $heading = New-Object Windows.Controls.TextBlock
-    $heading.Text = '选择你要做的事'
+    $heading.Text = '设置与清理'
     $heading.FontSize = 24
-    $heading.Margin = '0,0,0,18'
+    $heading.Foreground = '#8C2854'
+    $heading.Margin = '0,0,0,14'
     [void]$stack.Children.Add($heading)
+    $capacity = New-Object Windows.Controls.Border
+    $capacity.Background = '#FFE8F0'
+    $capacity.CornerRadius = '10'
+    $capacity.Padding = '14'
     $script:spaceBox = New-Object Windows.Controls.TextBlock
-    $script:spaceBox.FontSize = 16
+    $script:spaceBox.FontSize = 15
     $script:spaceBox.Foreground = '#A33865'
     $script:spaceBox.TextWrapping = 'Wrap'
-    $script:spaceBox.Margin = '0,0,0,18'
-    $script:spaceBox.Text = Get-SpaceDisplay
-    [void]$stack.Children.Add($script:spaceBox)
-    function Add-Button($title, [scriptblock]$handler) {
-        $b = New-Object Windows.Controls.Button
-        $b.Content = $title
-        $b.Padding = '12'
-        $b.Margin = '0,0,0,10'
-        $b.Background = '#FFE0EC'
-        $b.Add_Click($handler)
-        [void]$stack.Children.Add($b) 
+    $capacity.Child = $script:spaceBox
+    [void]$stack.Children.Add($capacity)
+    $tabs = New-Object Windows.Controls.TabControl
+    $script:optionsTabs = $tabs
+    $tabs.Margin = '0,18,0,14'
+    $tabs.Background = '#FFFAFC'
+    $tabs.BorderBrush = '#EBCDD9'
+    $tabs.FontSize = 14
+    [void]$stack.Children.Add($tabs)
+    function Add-OptionTab([string]$Title, [string]$Description) {
+        $tab = New-Object Windows.Controls.TabItem
+        $tab.Header = $Title
+        $tab.Padding = '12,9'
+        $content = New-Object Windows.Controls.ScrollViewer
+        $content.VerticalScrollBarVisibility = 'Auto'
+        $content.Height = 310
+        $tab.Content = $content
+        $panel = New-Object Windows.Controls.StackPanel
+        $panel.Margin = '14'
+        $content.Content = $panel
+        $intro = New-Object Windows.Controls.TextBlock
+        $intro.Text = $Description
+        $intro.TextWrapping = 'Wrap'
+        $intro.Foreground = '#806978'
+        $intro.Margin = '0,0,0,12'
+        [void]$panel.Children.Add($intro)
+        [void]$tabs.Items.Add($tab)
+        return $panel
     }
-    Add-Button '我的提醒 · 时间、次数与动画' {
-        Show-ReminderSettings 
+    function Add-OptionButton($Panel, [string]$Title, [scriptblock]$Handler) {
+        $button = New-Object Windows.Controls.Button
+        $button.Content = $Title
+        $button.HorizontalContentAlignment = 'Left'
+        $button.Padding = '14,11'
+        $button.Margin = '0,0,0,9'
+        $button.Background = '#FFE8F0'
+        $button.BorderBrush = '#EBCDD9'
+        $button.Foreground = '#8C2854'
+        $button.Add_Click($Handler)
+        [void]$Panel.Children.Add($button)
     }
-    Add-Button '迁移大文件 / 更多清理办法' {
+    $clock = Add-OptionTab '番茄时钟设置' '按自己的节奏安排远眺、喝水、运动和自定义休息提醒。'
+    Add-OptionButton $clock '设置提醒时间、次数与休息动画' { Show-ReminderSettings }
+    Add-OptionButton $clock '暂停提醒 1 小时' { Pause-Reminders }
+    Add-OptionButton $clock '恢复提醒' { Resume-Reminders }
+    $deep = Add-OptionTab '深度清理C盘' '自选旧文件、管理安装缓存与隔离项，或清理旧系统组件。'
+    Add-OptionButton $deep '自选旧文件 / 安装缓存与隔离项' {
+        Start-Process (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -ArgumentList ('-NoProfile -STA -ExecutionPolicy Bypass -File "' + (Join-Path $base 'Old-Files-Ui.ps1') + '"') -WindowStyle Hidden | Out-Null
+    }
+    Add-OptionButton $deep '清理旧系统组件' { Ask-DeepCleanup $null }
+    Add-OptionButton $deep '全盘恶意软件扫描（耗时较长）' {
         try {
-            Start-Process (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -ArgumentList ('-NoProfile -STA -ExecutionPolicy Bypass -File "' + (Join-Path $base 'Move-Assistant.ps1') + '"') -WindowStyle Hidden | Out-Null 
-        } catch {
-            [void][Windows.MessageBox]::Show($_.Exception.Message) 
-        }
+            Start-Process (Join-Path $env:WINDIR 'System32\MRT.exe') -ArgumentList '/F:Y' -Verb RunAs | Out-Null
+        } catch { [void][Windows.MessageBox]::Show($_.Exception.Message) }
     }
-    Add-Button '深度清理旧系统组件' {
-        Ask-DeepCleanup $null 
-    }
-    Add-Button '全盘恶意软件扫描（较慢，单独运行）' {
+    $storage = Add-OptionTab '存储设置' '让 C 盘保持清醒：迁移大文件、调整保存位置，按需要开启自动清理。'
+    Add-OptionButton $storage '迁移大文件 / 存储建议' {
         try {
-            Start-Process (Join-Path $env:WINDIR 'System32\MRT.exe') -ArgumentList '/F:Y' -Verb RunAs | Out-Null 
-        } catch {
-            [void][Windows.MessageBox]::Show($_.Exception.Message) 
-        } 
+            Start-Process (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -ArgumentList ('-NoProfile -STA -ExecutionPolicy Bypass -File "' + (Join-Path $base 'Move-Assistant.ps1') + '"') -WindowStyle Hidden | Out-Null
+        } catch { [void][Windows.MessageBox]::Show($_.Exception.Message) }
     }
-    Add-Button '第 8 步 · 更改新内容保存位置' {
-        Open-Tool 'ms-settings:savelocations' 
+    Add-OptionButton $storage '更改新内容保存位置' { Open-Tool 'ms-settings:savelocations' }
+    Add-OptionButton $storage '微信缓存清理与迁移指引' {
+        [void][Windows.MessageBox]::Show("打开微信 → 设置 → 存储空间 / 文件管理。`n选择内置缓存清理，或迁移保存位置。`n先备份聊天记录；不要整目录删除 FileStorage，它包含图片、视频和附件。", '微信清理')
     }
-    Add-Button '第 9 步 · 微信缓存清理与迁移指引' {
-        [void][Windows.MessageBox]::Show("打开微信 → 设置 → 存储空间 / 文件管理。`n选择内置缓存清理，或迁移保存位置。`n先备份聊天记录；不要整目录删除 FileStorage，它包含图片、视频和附件。", '微信清理') 
-    }
-    Add-Button '打开 Windows 存储感知设置' {
-        Open-Tool 'ms-settings:storagepolicies' 
-    }
-    Add-Button '关闭单击自动清理（下次点击重新确认）' {
-        $script:armed = $false
-        Save-Preferences
-        $status.Text = '已关闭自动清理'
-        [void][Windows.MessageBox]::Show('已关闭。下次单击会先询问是否开启。') 
-    }
-    $note = New-Object Windows.Controls.TextBlock
-    $note.Text = '基础清理与深度清理分别统计。各步骤运行期间的提示不代表全流程完成；全部步骤结束后才显示本次结果。'
-    $note.TextWrapping = 'Wrap'
-    $note.Margin = '0,8,0,12'
-    [void]$stack.Children.Add($note)
+    Add-OptionButton $storage '设置自动清理（存储感知）' { Open-Tool 'ms-settings:storagepolicies' }
+    $results = New-Object Windows.Controls.Expander
+    $results.Header = '本次清理结果'
+    $results.IsExpanded = $false
     $script:resultBox = New-Object Windows.Controls.TextBox
     $script:resultBox.IsReadOnly = $true
     $script:resultBox.TextWrapping = 'Wrap'
-    $script:resultBox.MinHeight = 160
-    $script:resultBox.Text = '暂无清理记录。'
-    [void]$stack.Children.Add($script:resultBox)
+    $script:resultBox.VerticalScrollBarVisibility = 'Auto'
+    $script:resultBox.MinHeight = 100
+    $script:resultBox.MaxHeight = 180
+    $script:resultBox.Margin = '0,10,0,0'
+    $results.Content = $script:resultBox
+    [void]$stack.Children.Add($results)
+    $note = New-Object Windows.Controls.TextBlock
+    $note.Text = '运行日志用完自动删除，清理结果仅在本次显示。'
+    $note.FontSize = 12
+    $note.Foreground = '#806978'
+    $note.TextWrapping = 'Wrap'
+    $note.Margin = '0,12,0,0'
+    [void]$stack.Children.Add($note)
     Refresh-Results
     $w.Show()
 }
+
 $clickTimer = New-Object Windows.Threading.DispatcherTimer
 $clickTimer.Interval = [timespan]::FromMilliseconds([Windows.Forms.SystemInformation]::DoubleClickTime + 80)
 $clickTimer.Add_Tick({
-        $clickTimer.Stop(); Start-Cleanup 
+        $clickTimer.Stop(); Start-RandomPetAnimation 
     })
 $pet.Add_MouseLeftButtonDown({
+        if ($script:resizing) { return }
         $script:inputReminder = [bool]$script:activeReminder
         $script:down = [Windows.Input.Mouse]::GetPosition($pet); $script:dragged = $false
         if ($_.ClickCount -ge 2) {
@@ -265,11 +338,20 @@ $pet.Add_MouseMove({
         }
     })
 $pet.Add_MouseLeftButtonUp({
-        if (-not $script:dragged -and -not $script:double -and -not $script:inputReminder -and -not $script:activeReminder) {
+        if (-not $script:resizing -and -not $script:dragged -and -not $script:double -and -not $script:inputReminder -and -not $script:activeReminder) {
             $clickTimer.Stop(); $clickTimer.Start() 
         }; $script:down = $null 
     })
 $menu = New-Object Windows.Controls.ContextMenu
+$cleanItem = New-Object Windows.Controls.MenuItem
+$cleanItem.Header = '清理C盘'
+$cleanItem.Add_Click({
+        $clickTimer.Stop()
+        Start-Cleanup -Mode Basic
+    })
+[void]$menu.Items.Add($cleanItem)
+$separator = New-Object Windows.Controls.Separator
+[void]$menu.Items.Add($separator)
 $more = New-Object Windows.Controls.MenuItem
 $more.Header = '更多操作 / 查看结果'
 $more.Add_Click({
@@ -277,7 +359,7 @@ $more.Add_Click({
     })
 [void]$menu.Items.Add($more)
 $remindersItem = New-Object Windows.Controls.MenuItem
-$remindersItem.Header = '我的提醒 · 时间与动画'
+$remindersItem.Header = '番茄时钟设置'
 $remindersItem.Add_Click({
         $clickTimer.Stop(); Show-ReminderSettings
     })
@@ -302,6 +384,7 @@ $exit.Add_Click({
 [void]$menu.Items.Add($exit)
 $pet.ContextMenu = $menu
 $mediaError = {
+    if ($script:acting) { Restore-Idle }
     $status.Text = '视频播放失败'
     [void][Windows.MessageBox]::Show(('视频解码失败，请确认 Windows 已安装媒体功能。错误：' + $_.ErrorException.Message), '视频播放错误') 
 }
@@ -313,6 +396,7 @@ $pet.Add_Loaded({
         }; $script:reminderSchedulerTimer.Start(); Save-ReminderState 
     })
 $pet.Add_Closed({
+        Close-PetNotices
         [void](Clear-StoredCleanupLogs $paths)
         $clickTimer.Stop(); $script:reminderSchedulerTimer.Stop(); $script:reminderFrameTimer.Stop(); if ($script:activeReminder) {
             Stop-ReminderAnimation 'Skipped'

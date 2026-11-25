@@ -1,6 +1,6 @@
-# KittyCleaner
+﻿# KittyCleaner
 
-Windows 桌宠：C 盘缓存清理、文件迁移与休息提醒。
+Windows 桌宠 v7.1.0：C 盘缓存清理、文件迁移与休息提醒。
 
 **[下载最新版](https://github.com/NinaD12138/KittyCleaner/releases/latest/download/KittyCleaner-v7.zip)** · 解压后双击 **Start.cmd**。
 
@@ -14,10 +14,12 @@ Windows 桌宠：C 盘缓存清理、文件迁移与休息提醒。
 
 ## 操作
 
-- 单击：依次执行清理任务，播放原有动作动画。
-- 双击或右键“更多操作”：查看空间、记录和迁移入口。
-- 右键“我的提醒”：编辑时间、次数、远眺/喝水/运动场景，播放中可跳过。
-- 保留原始窗口尺寸；远眺提示“休息一下吧~”，坐姿闭眼。
+- 单击：随机播放墨镜车窗或挥锤砸物动画，播放结束后恢复日常状态；重复点击不叠加播放。
+- 右键“清理C盘”：发起基础清理；双击或右键“更多操作”：查看分组设置、清理结果和迁移入口。
+- 右键“番茄时钟设置”：编辑时间、次数、远眺/喝水/运动场景，播放中可跳过。
+- 桌宠无边框，待机、动画和提醒画面统一圆角，四角均可等比例拖动缩放；提醒动画保留用户调整后的大小。提示、进度与清理结果显示在独立对话框中。远眺提示“休息一下吧~”，坐姿闭眼。
+
+设置面板分为“番茄时钟设置”“深度清理C盘”“存储设置”三类。原来的保存位置和微信迁移指引仍在“存储设置”中，只移除了步骤编号；现有提醒功能保持不变。
 
 ## 清理范围
 
@@ -70,6 +72,7 @@ KittyCleaner/
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\src\Launch.ps1 -SelfTest
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Run.Tests.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Old-Files.Tests.ps1
 ```
 
 回归测试仅删除自己创建的测试文件，使用模拟服务与模拟清理任务；原生进程测试只启动退出码为 0/5 的 PowerShell 子进程。覆盖预览、文件过滤、占用文件、只读文件、空目录、路径边界、服务恢复、动态步骤数、未确认状态和成功/失败/演练流程。创建 junction 被环境禁止时，该项明确显示 SKIP。
@@ -79,3 +82,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Run.Tests.ps1
 ## 参考
 
 参考 [One-click-cleaning-of-C-drive](https://github.com/JIEKE66633/One-click-cleaning-of-C-drive) 的分类扫描、统一执行和回调分层方式，保留现有 PowerShell/WPF 桌宠。没有复制其源码、依赖或二进制，也没有引入它的备份、DataStore 或驱动清理路径。
+
+### 自选旧文件
+
+在“深度清理C盘”中打开“自选旧文件 / 安装缓存与隔离项”。下载目录支持自设修改距今天数（默认180，0为全部），按大小排序，默认不勾选。修改时间不代表最后使用时间。删除前列出完整路径与总大小，确认后永久删除，不进回收站；变化、占用、链接或超出目录的文件不删。扫描在后台进行，关闭窗口取消扫描，不保存扫描日志。安装缓存通过软件维护/卸载处理，Defender隔离项通过Windows安全中心管理，不按文件年龄直接删除系统维护文件。

@@ -39,7 +39,7 @@ function Refresh-ReminderSettings {
 function Show-ReminderSettings {
  if($script:reminderSettingsWindow -and $script:reminderSettingsWindow.IsVisible){[void]$script:reminderSettingsWindow.Activate();return}
  [xml]$markup=@'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Kitty · 我的提醒" Width="1000" Height="720" MinWidth="860" MinHeight="620" WindowStartupLocation="CenterScreen" Background="#FFF7FA" FontFamily="Microsoft YaHei UI" FontSize="13">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Kitty · 番茄时钟与提醒" Width="1000" Height="720" MinWidth="860" MinHeight="620" WindowStartupLocation="CenterScreen" Background="#FFF7FA" FontFamily="Microsoft YaHei UI" FontSize="13">
  <Grid Margin="22"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <StackPanel Margin="0,0,0,15"><TextBlock Text="让 Kitty 陪你照顾自己" FontSize="25" Foreground="#A33865"/><WrapPanel Margin="0,14,0,0"><CheckBox x:Name="GlobalEnabled" Content="开启提醒" Margin="0,0,22,0"/><CheckBox x:Name="Sound" Content="播放提示音" Margin="0,0,22,0"/><Button x:Name="Pause" Content="暂停 1 小时" Padding="10,5" Margin="0,0,10,0"/><Button x:Name="Resume" Content="恢复提醒" Padding="10,5"/></WrapPanel></StackPanel>
   <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="325"/></Grid.ColumnDefinitions>

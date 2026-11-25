@@ -24,17 +24,16 @@ function Start-ReminderAnimation($item,[bool]$preview=$false) {
   foreach($asset in $assets){[void](Get-ReminderBitmap $asset)}
   if($clickTimer){$clickTimer.Stop()}
   $script:acting=$false;$action.Stop();$action.Visibility='Collapsed';$idle.Visibility='Visible';$idle.Pause()
-  $script:reminderOldWidth=$pet.Width;$script:reminderOldHeight=$pet.Height
   $pet.Left=[Math]::Max([Windows.SystemParameters]::WorkArea.Left,[Math]::Min($pet.Left,[Windows.SystemParameters]::WorkArea.Right-$pet.Width))
   $pet.Top=[Math]::Max([Windows.SystemParameters]::WorkArea.Top,[Math]::Min($pet.Top,[Windows.SystemParameters]::WorkArea.Bottom-$pet.Height))
-  $status.Parent.RowDefinitions[0].Height=New-Object Windows.GridLength(62)
-  $status.Visibility='Collapsed';$script:reminderStatus.Visibility='Visible';$script:reminderView.Visibility='Visible';$script:reminderSkip.Visibility='Visible'
+  $status.Visibility='Collapsed';$script:reminderStatus.Visibility='Collapsed';$script:reminderView.Visibility='Visible';$script:reminderSkip.Visibility='Visible'
   $script:activeReminder=[pscustomobject]@{Item=$item;Preview=$preview;Timeline=@(Get-ReminderTimeline $item);Clock=[Diagnostics.Stopwatch]::StartNew()}
   if(-not $preview) {
    $record=Get-ReminderRecord $item $script:reminderRecords ([datetime]::UtcNow)
    $record.Count=[int]$record.Count+1;$record.LastShownUtc=[datetime]::UtcNow.ToString('o');$record.LastOutcome='Playing';Save-ReminderState
   }
   Draw-ReminderFrame $item (Get-ReminderFrame $script:activeReminder.Timeline 0)
+  Show-PetNotice 'Reminder' 'Kitty · 休息提醒' $script:reminderStatus.Text $script:reminderSkip
   if($script:reminderConfig.Sound){[System.Media.SystemSounds]::Asterisk.Play()}
   $script:reminderFrameTimer.Start();return $true
  } catch {
@@ -48,9 +47,7 @@ function Stop-ReminderAnimation([string]$outcome='Skipped') {
  if(-not $script:activeReminder){return}
  $active=$script:activeReminder;$script:activeReminder=$null;$active.Clock.Stop();$script:reminderFrameTimer.Stop()
  if(-not $active.Preview -and $script:reminderRecords.ContainsKey($active.Item.Id)){$script:reminderRecords[$active.Item.Id].LastOutcome=$outcome;Save-ReminderState}
- $script:reminderView.Visibility='Collapsed';$script:reminderSkip.Visibility='Collapsed';$script:reminderStatus.Visibility='Collapsed';$status.Visibility='Visible'
- $status.Parent.RowDefinitions[0].Height=New-Object Windows.GridLength(62)
- $pet.Width=$script:reminderOldWidth;$pet.Height=$script:reminderOldHeight
+ $script:reminderView.Visibility='Collapsed';$script:reminderSkip.Visibility='Collapsed';$script:reminderStatus.Visibility='Collapsed';$status.Visibility='Collapsed';Hide-PetNotice 'Reminder'
  $pet.Left=[Math]::Max([Windows.SystemParameters]::WorkArea.Left,[Math]::Min($pet.Left,[Windows.SystemParameters]::WorkArea.Right-$pet.Width))
  $pet.Top=[Math]::Max([Windows.SystemParameters]::WorkArea.Top,[Math]::Min($pet.Top,[Windows.SystemParameters]::WorkArea.Bottom-$pet.Height))
  Restore-Idle
@@ -66,7 +63,7 @@ function Invoke-ReminderScheduler {
   $script:reminderQueue.Enqueue($id);$script:queuedReminders[$id]=$true
   $script:reminderRecords[$id].NextUtc=(Get-ReminderNextUtc $item $now).ToString('o')
  }
- if($script:activeReminder -or $script:promptOpen -or $script:pendingDeep){return}
+ if($script:activeReminder -or $script:promptOpen -or $script:pendingDeep -or $script:acting){return}
  while($script:reminderQueue.Count -gt 0) {
   $id=$script:reminderQueue.Dequeue();[void]$script:queuedReminders.Remove($id)
   $item=@($script:reminderConfig.Items | Where-Object {$_.Id -eq $id -and $_.Enabled}) | Select-Object -First 1

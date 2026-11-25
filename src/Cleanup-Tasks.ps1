@@ -145,7 +145,7 @@ function Invoke-CleanupProcess($Context, [string]$Name, [string]$Arguments, [str
         $null = $copyErrors.GetAwaiter().GetResult()
         $code = $process.ExitCode
         if ($code -notin $SuccessCodes) {
-            throw ($Name + ' 退出码 ' + $code + '；详见该任务的输出记录。')
+            throw ($Name + ' 退出码 ' + $code + '。')
         }
         return $code
     } finally {

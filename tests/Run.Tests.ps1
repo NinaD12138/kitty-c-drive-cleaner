@@ -75,8 +75,28 @@ try{
  Assert (((Get-Content $jsonPath -Raw | ConvertFrom-Json).Count) -eq 2) 'Atomic JSON replace failed'
  'PASS: dynamic step count, active-process/terminal state, low-space guard, atomic state replacement.'
 
+ # Temporary details are removed before state is consumed; unrelated files remain.
+ $logRoot=Join-Path $scratch 'log-lifetime';[void][IO.Directory]::CreateDirectory($logRoot)
+ $report=Join-Path $logRoot ('cleanup-Basic-20261125-161631-'+[guid]::NewGuid().ToString('N')+'.txt')
+ foreach($suffix in @('', '.security.stdout.txt', '.security.stderr.txt', '.summary.json', '.progress.json', '.notes.txt')){[IO.File]::WriteAllText(($report+$suffix),'test')}
+ Remove-CleanupArtifacts $report -KeepState
+ Assert (-not(Test-Path $report) -and -not(Test-Path ($report+'.security.stdout.txt'))) 'Detailed log/output files retained'
+ Assert ((Test-Path ($report+'.summary.json')) -and (Test-Path ($report+'.progress.json'))) 'IPC state deleted before result consumption'
+ Remove-CleanupArtifacts $report
+ Assert (-not(Test-Path ($report+'.summary.json')) -and -not(Test-Path ($report+'.progress.json'))) 'Consumed state files retained'
+ Assert (Test-Path ($report+'.notes.txt')) 'Unrelated file deleted'
+ $tokens=$null;$parseErrors=$null
+ $engineAst=[Management.Automation.Language.Parser]::ParseFile((Join-Path $base 'Cleanup-Engine.ps1'),[ref]$tokens,[ref]$parseErrors)
+ $writer=$engineAst.Find({param($node)$node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Write-CleanupEvent'},$true)
+ . ([scriptblock]::Create($writer.Extent.Text))
+ $logContext=@{Report=$report}
+ for($i=0;$i -lt 100;$i++){Write-CleanupEvent $logContext ('x'*2000)}
+ Assert ((Get-Item $report).Length -le 64KB) 'Detailed log exceeds size limit'
+ Remove-CleanupArtifacts $report
+ 'PASS: ephemeral details, result-consumption ordering, unrelated-file preservation and 64 K limit.'
+
  # Replace operations only in a disposable engine COPY, not in production code.
- $engine=[IO.File]::ReadAllText((Join-Path $base 'Cleanup-Engine.ps1')).Replace('$PSScriptRoot',("'"+$base.Replace("'","''")+"'"))
+ $engine=[IO.File]::ReadAllText((Join-Path $base 'Cleanup-Engine.ps1')).Replace('Global\KittyCleanerMaintenanceV2',('Local\KittyCleanerTest-'+[guid]::NewGuid().ToString('N'))).Replace('$PSScriptRoot',("'"+$base.Replace("'","''")+"'"))
  foreach($scenario in @('Success','Failure','Pending','DryRun')){
   $stub=@'
 function Get-CleanupTargets {param($UserTemp) @{} }
@@ -89,11 +109,12 @@ function Invoke-CleanupTask($Context,$Id){
 '@
   $copy=$engine.Replace('function Write-CleanupEvent',($stub.Replace('SCENARIO',$scenario)+"`r`nfunction Write-CleanupEvent"))
   $enginePath=Join-Path $scratch ('engine-'+$scenario+'.ps1');[IO.File]::WriteAllText($enginePath,$copy,(New-Object Text.UTF8Encoding($true)))
-  $report=Join-Path $scratch ($scenario+'.txt')
+  $report=Join-Path $scratch ('cleanup-Basic-20261125-161631-'+[guid]::NewGuid().ToString('N')+'.txt')
   $arguments=@('-NoProfile','-ExecutionPolicy','Bypass','-File',$enginePath,'-UserTemp','C:\Users\Test\AppData\Local\Temp','-Report',$report,'-RunId',$scenario)
   if($scenario -eq 'DryRun'){$arguments+='-DryRun'}
   & (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') @arguments
   Assert ($LASTEXITCODE -eq 0) ('Engine failed: '+$scenario)
+  Assert (-not(Test-Path $report)) ('Detailed engine log retained: '+$scenario)
   $progress=Get-Content ($report+'.progress.json') -Raw | ConvertFrom-Json
   $result=Read-JobSummary $report
   Assert ($result -and $result.Steps.Count -eq 6 -and $result.CompletedSteps -eq 6) ('Engine results incomplete: '+$scenario)

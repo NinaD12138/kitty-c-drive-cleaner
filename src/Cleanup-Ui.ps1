@@ -6,6 +6,12 @@ $script:pendingDeep = $null
 $script:promptOpen = $false
 $script:prompted = @{
 }
+function Save-CleanupDisplay($state, $summary) {
+    $script:lastCleanupResult = if ($summary) { Format-CleanupSummary $summary } else { [string]$state.Reason }
+    if (-not $script:lastCleanupResult) { $script:lastCleanupResult = '本次任务未完成。' }
+    $script:logsNeedCleanup = $true
+    if ($script:resultBox) { $script:resultBox.Text = $script:lastCleanupResult }
+}
 function Ask-DeepCleanup($summary) {
     if ($script:busy -or $script:promptOpen -or $script:activeReminder) {
         return 
@@ -28,7 +34,7 @@ function Ask-DeepCleanup($summary) {
         }
         $intro = "基础清理流程已结束。$space。"
         if ([int]$summary.Issues -gt 0) {
-            $intro += "其中 $($summary.Issues) 个步骤未完成，详见记录。" 
+            $intro += "其中 $($summary.Issues) 个步骤未完成，详见结果。" 
         }
         $intro += "`n`n下一步要继续深度清理吗？"
     }
@@ -47,6 +53,7 @@ function Complete-CleanupJob($state, $summary) {
     if (-not $script:busy -or (Get-CleanupOutcome $state $summary $script:runId) -ne 'Completed') {
         return 
     }
+    Save-CleanupDisplay $state $summary
     $script:busy = $false
     $phase = if ($summary.Mode -eq 'Deep') {
         '深度清理' 
@@ -103,6 +110,7 @@ function Update-CleanupJob {
         return 
     }
     if ($outcome -in @('Failed', 'Duplicate', 'Invalid', 'Blocked', 'Unconfirmed')) {
+        Save-CleanupDisplay $state $summary
         $script:busy = $false
         $script:pendingDeep = $null
         $status.Text = switch ($outcome) {
@@ -113,9 +121,9 @@ function Update-CleanupJob {
             } 'Duplicate' {
                 '已有清理任务运行，本次未执行'
             } 'Invalid' {
-                '结果状态不完整，请查看记录'
+                '结果状态不完整，请查看结果'
             } default {
-                '本次流程中断，请查看记录'
+                '本次流程中断，请查看结果'
             } 
         }
         Show-Options
@@ -130,6 +138,7 @@ function Update-CleanupJob {
         try {
             $script:process.Refresh()
             if ($script:process.HasExited -and ((-not $state -and ((Get-Date) - $script:runStartedAt).TotalSeconds -gt 5) -or ($state -and $state.WorkerId -eq $script:process.Id -and ((Get-Date) - [datetime]$state.UpdatedAt).TotalSeconds -gt 3))) {
+                Save-CleanupDisplay $state $summary
                 $script:busy = $false
                 $script:pendingDeep = $null
                 $status.Text = '任务进程已退出，未收到有效完成结果'

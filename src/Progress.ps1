@@ -23,7 +23,7 @@ function Format-CleanupProgress($state, [datetime]$now = (Get-Date)) {
         return '流程已结束，请查看结果' 
     }
     if ($state.Stage -eq 'Failed') {
-        return '流程中断，请查看记录' 
+        return '流程中断，请查看结果' 
     }
     if ($state.Stage -eq 'Duplicate') {
         return '已有清理任务运行，本次未重复启动' 
@@ -46,7 +46,7 @@ function Format-CleanupProgress($state, [datetime]$now = (Get-Date)) {
     }
     $text = "$label $($state.StepIndex)/$count · $($state.StepName)`n本步已用 $(Format-Elapsed ([datetime]$state.StepStartedAt) $now)"
     if ($state.Stage -eq 'Running' -and ($now - [datetime]$state.UpdatedAt).TotalSeconds -gt 25) {
-        $text += "`n进度暂未更新，请查看记录。" 
+        $text += "`n进度暂未更新，请查看结果。" 
     } elseif (($now - [datetime]$state.StepStartedAt).TotalMinutes -ge 2) {
         $text += '，此步骤较耗时' 
     }

@@ -4,8 +4,13 @@ foreach ($module in @('Storage', 'Job-State', 'Space-Guard', 'Cleanup-Files', 'C
     . (Join-Path $PSScriptRoot ($module + '.ps1'))
 }
 function Write-CleanupEvent($Context, [string]$Message) {
-    [IO.File]::AppendAllText($Context.Report, ('{0:HH:mm:ss}  {1}{2}' -f (Get-Date), $Message, [Environment]::NewLine), (New-Object Text.UTF8Encoding($true)))
+    $encoding = New-Object Text.UTF8Encoding($true)
+    $line = '{0:HH:mm:ss}  {1}{2}' -f (Get-Date), $Message, [Environment]::NewLine
+    $size = if ([IO.File]::Exists($Context.Report)) { (Get-Item -LiteralPath $Context.Report).Length } else { 3 }
+    if ($size + $encoding.GetByteCount($line) -gt 64KB) { return }
+    [IO.File]::AppendAllText($Context.Report, $line, $encoding)
 }
+
 function Write-CleanupHeartbeat($Context, [switch]$Force) {
     if (-not $Force -and ((Get-Date) - $Context.LastWrite).TotalSeconds -lt 1) {
         return
@@ -159,6 +164,7 @@ try {
     } catch {
         Write-Error $_ -ErrorAction Continue
     }
+    try { Remove-CleanupArtifacts -Report $context.Report -KeepState } catch {}
     if ($locked) {
         $mutex.ReleaseMutex()
     }

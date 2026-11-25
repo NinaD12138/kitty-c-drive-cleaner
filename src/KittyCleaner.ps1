@@ -67,12 +67,8 @@ $script:acting = $false
 $script:process = $null
 $script:panel = $null
 $script:report = $null
-$lastReport = Get-ChildItem -LiteralPath (Join-Path $dataRoot 'logs') -Filter 'cleanup-*.txt' -ErrorAction SilentlyContinue | Where-Object {
-    $_.Name -match '^cleanup-[^.]+\.txt$' 
-} | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if ($lastReport) {
-    $script:report = $lastReport.FullName 
-}
+$script:lastCleanupResult = ''
+$script:logsNeedCleanup = $true
 function Get-SpaceDisplay {
     try {
         $now = Get-CDriveSnapshot
@@ -84,13 +80,8 @@ function Get-SpaceDisplay {
         if ($script:busy) {
             return $text + (Format-CleanupProgress (Read-CleanupProgress $script:report)) 
         }
-        if ($script:report -and (Test-Path -LiteralPath ($script:report + '.summary.json'))) {
-            $data = Get-Content -LiteralPath ($script:report + '.summary.json') -Raw | ConvertFrom-Json
-            $failures = @(Get-CleanupFailureMessages $data $script:report)
-            if ($failures.Count) {
-                $data | Add-Member -NotePropertyName ErrorMessages -NotePropertyValue $failures -Force
-            }
-            return $text + "`n最近一次清理统计`n" + (Format-CleanupSummary $data)
+        if ($script:lastCleanupResult) {
+            return $text + "`n本次清理统计`n" + $script:lastCleanupResult
         }
         return $text + '本次暂无清理统计。'
     } catch {
@@ -101,8 +92,10 @@ function Refresh-Results {
     if ($script:spaceBox) {
         $script:spaceBox.Text = Get-SpaceDisplay 
     }
-    if ($script:resultBox -and $script:report -and (Test-Path -LiteralPath $script:report)) {
-        $script:resultBox.Text = [IO.File]::ReadAllText($script:report) 
+    if ($script:resultBox) {
+        $script:resultBox.Text = if ($script:busy) { '正在处理，本次结果将在完成后显示。' }
+                               elseif ($script:lastCleanupResult) { $script:lastCleanupResult }
+                               else { '暂无清理结果；详细日志用完自动删除。' }
     }
 }
 $settingsFile = Join-Path $dataRoot 'preferences.json'
@@ -147,6 +140,12 @@ $script:watch.Add_Tick({
             Ask-DeepCleanup $next
         } else {
             Update-CleanupJob 
+        }
+        if ($script:logsNeedCleanup -and -not $script:busy) {
+            if (Clear-StoredCleanupLogs $paths) {
+                $script:logsNeedCleanup = $false
+                $script:report = $null
+            }
         }
         if ($script:acting -and (Get-Date) -gt $script:animationDeadline) {
             Restore-Idle 
@@ -240,9 +239,7 @@ function Show-Options {
     $script:resultBox.MinHeight = 160
     $script:resultBox.Text = '暂无清理记录。'
     [void]$stack.Children.Add($script:resultBox)
-    if ($script:report -and (Test-Path -LiteralPath $script:report)) {
-        $script:resultBox.Text = [IO.File]::ReadAllText($script:report) 
-    }
+    Refresh-Results
     $w.Show()
 }
 $clickTimer = New-Object Windows.Threading.DispatcherTimer
@@ -316,6 +313,7 @@ $pet.Add_Loaded({
         }; $script:reminderSchedulerTimer.Start(); Save-ReminderState 
     })
 $pet.Add_Closed({
+        [void](Clear-StoredCleanupLogs $paths)
         $clickTimer.Stop(); $script:reminderSchedulerTimer.Stop(); $script:reminderFrameTimer.Stop(); if ($script:activeReminder) {
             Stop-ReminderAnimation 'Skipped'
         }; if ($script:reminderSettingsWindow) {

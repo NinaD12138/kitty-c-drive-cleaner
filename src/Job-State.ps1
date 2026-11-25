@@ -71,3 +71,50 @@ function Get-CleanupOutcome($state, $summary, [string]$runId) {
     }
     return 'Completed'
 }
+
+function Remove-CleanupArtifacts {
+    param([Parameter(Mandatory)][string]$Report, [switch]$KeepState)
+    $full = [IO.Path]::GetFullPath($Report)
+    $name = [IO.Path]::GetFileName($full)
+    if ($name -notmatch '^cleanup-(Basic|Deep)-\d{8}-\d{6}-[a-f0-9]{32}\.txt$') { return }
+    $directory = [IO.Path]::GetDirectoryName($full)
+    if (-not [IO.Directory]::Exists($directory)) { return }
+    $parent = Get-Item -LiteralPath $directory -Force -ErrorAction Stop
+    while ($parent) {
+        if ($parent.Attributes -band [IO.FileAttributes]::ReparsePoint) { return }
+        $parent = $parent.Parent
+    }
+    $suffix = if ($KeepState) { '(?:|\.(?:security|analysis|components|disk-cache)\.(?:stdout|stderr)\.txt)' }
+              else { '(?:|\.(?:security|analysis|components|disk-cache)\.(?:stdout|stderr)\.txt|\.(?:progress|summary)\.json(?:\.[a-f0-9]{32}\.tmp(?:\.previous)?)?)' }
+    $pattern = '^' + [regex]::Escape($name) + $suffix + '$'
+    foreach ($file in @(Get-ChildItem -LiteralPath $directory -File -Force -ErrorAction Stop)) {
+        if ($file.Name -match $pattern -and -not ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            Remove-Item -LiteralPath $file.FullName -Force -ErrorAction Stop
+        }
+    }
+}
+function Clear-StoredCleanupLogs($Paths) {
+    # Never purge progress while a maintenance worker holds the shared lock.
+    $mutex = $null
+    $locked = $false
+    try {
+        $mutex = New-Object Threading.Mutex($false, 'Global\KittyCleanerMaintenanceV2')
+        try { $locked = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $locked = $true }
+        if (-not $locked) { return $false }
+        foreach ($directory in @((Join-Path $Paths.Data 'logs'), (Join-Path $Paths.Root 'logs'))) {
+            if (-not [IO.Directory]::Exists($directory)) { continue }
+            $reports = New-Object 'System.Collections.Generic.HashSet[string]'
+            foreach ($file in @(Get-ChildItem -LiteralPath $directory -File -Force -ErrorAction Stop)) {
+                if ($file.Name -match '^(cleanup-(?:Basic|Deep)-\d{8}-\d{6}-[a-f0-9]{32}\.txt)(?:\..*)?$') {
+                    [void]$reports.Add((Join-Path $directory $matches[1]))
+                }
+            }
+            foreach ($report in $reports) { Remove-CleanupArtifacts $report }
+        }
+        return $true
+    } catch { return $false }
+    finally {
+        if ($locked) { $mutex.ReleaseMutex() }
+        if ($mutex) { $mutex.Dispose() }
+    }
+}

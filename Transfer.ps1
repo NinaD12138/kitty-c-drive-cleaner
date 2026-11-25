@@ -14,7 +14,7 @@ function Assert-MigrationPaths([string]$source,[string]$targetDirectory) {
  if(-not (Test-PlainPath $src) -or -not (Test-PlainPath $target)) { throw '目录或文件是链接、云占位、系统属性，或不可访问。' }
  $file=Get-Item -LiteralPath $src -Force
  if($file.PSIsContainer) { throw '只迁移文件，不整体搬动目录。' }
- $allowed=@('.mp4','.mkv','.avi','.mov','.wmv','.webm','.mp3','.wav','.flac','.zip','.7z','.rar','.iso','.pdf','.pptx','.docx','.xlsx','.jpg','.jpeg','.png','.psd','.tif','.tiff','.msi','.exe')
+ $allowed=@(Get-MigrationExtensions)
  $ext=$file.Extension.ToLowerInvariant()
  if($allowed -notcontains $ext -or ($ext -in @('.exe','.msi') -and $src -notmatch '(?i)\\Downloads\\')) { throw '文件类型不在迁移范围。' }
  $drive=New-Object IO.DriveInfo([IO.Path]::GetPathRoot($target))

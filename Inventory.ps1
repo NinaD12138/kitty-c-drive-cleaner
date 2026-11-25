@@ -1,4 +1,7 @@
-﻿function Get-DataRoots {
+﻿function Get-MigrationExtensions {
+ return @('.mp4','.mkv','.avi','.mov','.wmv','.webm','.mp3','.wav','.flac','.zip','.7z','.rar','.iso','.pdf','.pptx','.docx','.xlsx','.jpg','.jpeg','.png','.psd','.tif','.tiff','.msi','.exe')
+}
+function Get-DataRoots {
  $roots=New-Object 'System.Collections.Generic.List[string]'
  foreach($name in @('Desktop','MyDocuments','MyPictures','MyVideos','MyMusic')) {
   $p=[Environment]::GetFolderPath($name)
@@ -24,7 +27,7 @@ function Test-PlainPath([string]$path) {
  } catch { return $false }
 }
 function Get-MigrationCandidates([string]$excludeBase,[long]$minimum=50MB) {
- $allowed=@('.mp4','.mkv','.avi','.mov','.wmv','.webm','.mp3','.wav','.flac','.zip','.7z','.rar','.iso','.pdf','.pptx','.docx','.xlsx','.jpg','.jpeg','.png','.psd','.tif','.tiff','.msi','.exe')
+ $allowed=@(Get-MigrationExtensions)
  $roots=@(Get-DataRoots); $queue=New-Object 'System.Collections.Generic.Queue[string]'
  foreach($root in $roots) { if((Test-Path -LiteralPath $root -PathType Container) -and (Test-PlainPath $root)) { $queue.Enqueue($root) } }
  $seen=@{}; $rows=New-Object 'System.Collections.Generic.List[object]'

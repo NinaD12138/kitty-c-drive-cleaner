@@ -1,2 +1,0 @@
-﻿param([string]$UserTemp,[string]$Report,[switch]$DryRun,[string]$RunId=([guid]::NewGuid().ToString('N')),[ValidateSet('Basic','Deep')][string]$Mode='Basic')
-& (Join-Path $PSScriptRoot 'Cleanup-Engine.ps1') @PSBoundParameters

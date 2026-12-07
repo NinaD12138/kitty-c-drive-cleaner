@@ -22,7 +22,7 @@
     return $item
 }
 function Remove-CacheContents {
-    param([Parameter(Mandatory)][string]$Root, [string[]]$Patterns = @('*'), [switch]$DryRun, [scriptblock]$Heartbeat = {
+    param([Parameter(Mandatory)][string]$Root, [string[]]$Patterns = @('*'), [switch]$DryRun, [switch]$RemoveRoot, [scriptblock]$Heartbeat = {
         })
     $result = [pscustomobject]@{
         DeletedFiles     = 0
@@ -120,6 +120,19 @@ function Remove-CacheContents {
                         })
                 }
             }
+        }
+    }
+    if ($RemoveRoot -and -not $DryRun -and $result.Skipped -eq 0 -and $Patterns.Count -eq 1 -and $Patterns[0] -eq '*') {
+        try {
+            $null = Assert-CachePath $scope $scope
+            if (@(Get-ChildItem -LiteralPath $scope -Force -ErrorAction Stop).Count -eq 0) {
+                # Nonrecursive deletion cannot remove a newly created child file.
+                [IO.Directory]::Delete($scope, $false)
+                $result.EmptyDirectories++
+            }
+        } catch {
+            $result.Skipped++
+            if ($result.Details.Count -lt 20) {$result.Details.Add([pscustomobject]@{Path=$scope;Reason=$_.Exception.Message})}
         }
     }
     return $result

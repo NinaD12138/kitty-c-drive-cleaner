@@ -1,15 +1,28 @@
 ﻿param([switch]$SelfTest)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms
-. (Join-Path $PSScriptRoot 'App-Paths.ps1')
+. (Join-Path $PSScriptRoot 'Common.ps1')
 $paths = Get-AppPaths
 $base = $paths.Source
 $assetRoot = $paths.Assets
 $dataRoot = $paths.Data
-. (Join-Path $base 'Storage.ps1')
-. (Join-Path $base 'Progress.ps1')
+$actionClipNames = @(
+    'clips\car-window.mp4'
+    'clips\hammer-smash.mp4'
+    'clips\cleanup-explosion.mp4'
+    'clips\office-smash.mp4'
+    'clips\office-shatter-fixed-character.mp4'
+    'clips\office-shatter-motion-reference.mp4'
+    'clips\volcano-eruption.mp4'
+    'clips\volcano-violent-eruption.mp4'
+    'clips\kitty-idle-blink.mp4'
+    'clips\kitty-sipping.mp4'
+    'clips\kitty-sipping-blink.mp4'
+    'clips\office-fire-sipping.mp4'
+    'clips\flying-kicks-original-frame.mp4'
+)
 if ($SelfTest) {
-    foreach ($file in @(Get-ChildItem -LiteralPath $base -Filter '*.ps1' -File)) {
+    foreach ($file in @(Get-ChildItem -LiteralPath $base -Filter '*.ps1' -File -Recurse)) {
         $tokens = $null
         $errors = $null
         [void][Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
@@ -17,7 +30,7 @@ if ($SelfTest) {
             throw ($errors | Out-String)
         }
     }
-    foreach ($name in @('idle.mp4', 'clips\car-window.mp4', 'clips\hammer-smash.mp4')) {
+    foreach ($name in (@('idle.mp4') + $actionClipNames)) {
         if (-not (Test-Path -LiteralPath (Join-Path $assetRoot $name))) {
             throw "Missing $name" 
         } 
@@ -70,7 +83,9 @@ $surface.Add_SizeChanged({ param($sender, $event)
 
 $status = $pet.FindName('Status')
 $idle.Source = [uri](Join-Path $assetRoot 'idle.mp4')
-$script:actionClips = @((Join-Path $assetRoot 'clips\car-window.mp4'), (Join-Path $assetRoot 'clips\hammer-smash.mp4'))
+$script:actionClips = @($actionClipNames | ForEach-Object { Join-Path $assetRoot $_ })
+$script:remainingActionClips = @()
+$script:recentActionClips = @()
 $pet.Left = [Math]::Max(0, [Windows.SystemParameters]::WorkArea.Right - 320)
 $pet.Top = [Math]::Max(0, [Windows.SystemParameters]::WorkArea.Bottom - 365)
 $script:busy = $false
@@ -128,22 +143,51 @@ function Open-Tool($uri) {
         [void][Windows.MessageBox]::Show($_.Exception.Message) 
     } 
 }
+function Open-ToolWindow([string]$scriptPath, [string]$toolArguments) {
+    try {
+        $powershell = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
+        $arguments = '-NoProfile -STA -ExecutionPolicy Bypass -File "' + (Join-Path $base $scriptPath) + '"'
+        if ($toolArguments) { $arguments += ' ' + $toolArguments }
+        Start-Process $powershell -ArgumentList $arguments -WindowStyle Hidden | Out-Null
+    } catch {
+        [void][Windows.MessageBox]::Show($_.Exception.Message, '工具启动失败')
+    }
+}
+
 function Start-RandomPetAnimation {
     if ($script:acting -or $script:activeReminder -or $script:promptOpen -or $script:resizing) { return }
-    $clip = Get-Random -InputObject $script:actionClips
+
+    if ($script:remainingActionClips.Count -eq 0) {
+        $script:remainingActionClips = @($script:actionClips)
+    }
+    $available = @($script:remainingActionClips | Where-Object { $_ -notin $script:recentActionClips })
+    $clip = Get-Random -InputObject $available
+    $script:remainingActionClips = @($script:remainingActionClips | Where-Object { $_ -ne $clip })
+    $script:recentActionClips = @(($script:recentActionClips + $clip) | Select-Object -Last 4)
+    Start-PetAnimation $clip -PreserveFrame
+}
+
+function Start-PetAnimation([string]$clip, [switch]$PreserveFrame) {
     if (-not [IO.File]::Exists($clip)) {
         Show-PetNotice 'Animation' '动画无法播放' '动画文件缺失，请完整解压桌宠文件夹。'
         return
     }
-    $action.Stop()
-    $action.Source = [uri]$clip
-    $script:acting = $true
-    $script:animationDeadline = (Get-Date).AddSeconds(20)
-    $idle.Pause()
-    $idle.Visibility = 'Collapsed'
-    $action.Visibility = 'Visible'
-    $action.Position = [timespan]::Zero
-    $action.Play()
+    try {
+        $action.Stop()
+        $action.Stretch = if ($PreserveFrame) { 'Uniform' } else { 'UniformToFill' }
+        $action.Source = [uri]$clip
+        $script:acting = $true
+        $script:animationDeadline = (Get-Date).AddSeconds(20)
+        $idle.Pause()
+        $idle.Visibility = 'Collapsed'
+        $action.Visibility = 'Visible'
+        $action.Position = [timespan]::Zero
+        $action.Play()
+        $script:watch.Start()
+    } catch {
+        Restore-Idle
+        Show-PetNotice 'Animation' '动画无法播放' $_.Exception.Message
+    }
 }
 function Restore-Idle {
     $action.Stop()
@@ -166,12 +210,12 @@ $action.Add_MediaEnded({
     })
 . (Join-Path $base 'Pet-Window.ps1')
 Initialize-PetCorners
-. (Join-Path $base 'Cleanup-Ui.ps1')
-. (Join-Path $base 'Reminders.ps1')
+. (Join-Path $base 'cleanup\Cleanup-Ui.ps1')
+. (Join-Path $base 'reminders\Reminders.ps1')
 $script:watch = New-Object Windows.Threading.DispatcherTimer
 $script:watch.Interval = [timespan]::FromMilliseconds(500)
 $script:watch.Add_Tick({
-        if (-not $script:busy -and $script:pendingDeep -and -not $script:activeReminder) {
+        if (-not $script:busy -and $script:pendingDeep -and -not $script:activeReminder -and -not $script:acting) {
             $next = $script:pendingDeep; $script:pendingDeep = $null
             Ask-DeepCleanup $next
         } else {
@@ -185,10 +229,12 @@ $script:watch.Add_Tick({
             }
         }
         if ($script:acting -and (Get-Date) -gt $script:animationDeadline) {
-            Restore-Idle 
+            Restore-Idle
+        }
+        if (-not ($script:busy -or $script:pendingDeep -or $script:acting)) {
+            $script:watch.Stop()
         }
     })
-$script:watch.Start()
 function Show-Options {
     if ($script:panel -and $script:panel.IsVisible) {
         Refresh-Results
@@ -271,9 +317,7 @@ function Show-Options {
     Add-OptionButton $clock '暂停提醒 1 小时' { Pause-Reminders }
     Add-OptionButton $clock '恢复提醒' { Resume-Reminders }
     $deep = Add-OptionTab '深度清理C盘' '自选旧文件、管理安装缓存与隔离项，或清理旧系统组件。'
-    Add-OptionButton $deep '自选旧文件 / 安装缓存与隔离项' {
-        Start-Process (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -ArgumentList ('-NoProfile -STA -ExecutionPolicy Bypass -File "' + (Join-Path $base 'Old-Files-Ui.ps1') + '"') -WindowStyle Hidden | Out-Null
-    }
+    Add-OptionButton $deep '自选旧文件 / 安装缓存与隔离项' { Open-ToolWindow 'cleanup\Old-Files-Ui.ps1' }
     Add-OptionButton $deep '清理旧系统组件' { Ask-DeepCleanup $null }
     Add-OptionButton $deep '全盘恶意软件扫描（耗时较长）' {
         try {
@@ -281,11 +325,10 @@ function Show-Options {
         } catch { [void][Windows.MessageBox]::Show($_.Exception.Message) }
     }
     $storage = Add-OptionTab '存储设置' '让 C 盘保持清醒：迁移大文件、调整保存位置，按需要开启自动清理。'
-    Add-OptionButton $storage '迁移大文件 / 存储建议' {
-        try {
-            Start-Process (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -ArgumentList ('-NoProfile -STA -ExecutionPolicy Bypass -File "' + (Join-Path $base 'Move-Assistant.ps1') + '"') -WindowStyle Hidden | Out-Null
-        } catch { [void][Windows.MessageBox]::Show($_.Exception.Message) }
-    }
+    Add-OptionButton $storage '迁移大文件 / 存储建议' { Open-ToolWindow 'migration\Move-Assistant.ps1' }
+    Add-OptionButton $storage 'Codex 历史迁移到 D 盘' { Open-ToolWindow 'migration\History-Migration-Ui.ps1' '-Provider Codex' }
+    Add-OptionButton $storage 'Claude Code 历史迁移到 D 盘' { Open-ToolWindow 'migration\History-Migration-Ui.ps1' '-Provider ClaudeCode' }
+
     Add-OptionButton $storage '更改新内容保存位置' { Open-Tool 'ms-settings:savelocations' }
     Add-OptionButton $storage '微信缓存清理与迁移指引' {
         [void][Windows.MessageBox]::Show("打开微信 → 设置 → 存储空间 / 文件管理。`n选择内置缓存清理，或迁移保存位置。`n先备份聊天记录；不要整目录删除 FileStorage，它包含图片、视频和附件。", '微信清理')
@@ -391,6 +434,7 @@ $mediaError = {
 $idle.Add_MediaFailed($mediaError)
 $action.Add_MediaFailed($mediaError)
 $pet.Add_Loaded({
+        $script:watch.Start()
         $idle.Play(); if (-not(Test-Path -LiteralPath $script:reminderConfigPath)) {
             Save-ReminderConfig
         }; $script:reminderSchedulerTimer.Start(); Save-ReminderState 

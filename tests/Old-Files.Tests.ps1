@@ -1,5 +1,5 @@
 ﻿$ErrorActionPreference='Stop'
-$source=Join-Path (Split-Path $PSScriptRoot -Parent) 'src'
+$source=Join-Path (Split-Path $PSScriptRoot -Parent) 'src\cleanup'
 . (Join-Path $source 'Cleanup-Files.ps1')
 . (Join-Path $source 'Old-Files.ps1')
 $fixture=Join-Path $PSScriptRoot ('.scratch-old-files-'+[guid]::NewGuid().ToString('N'))

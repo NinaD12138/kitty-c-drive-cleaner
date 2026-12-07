@@ -1,12 +1,14 @@
 ﻿$ErrorActionPreference='Stop'
-$base=Join-Path (Split-Path $PSScriptRoot -Parent) 'src'
-foreach($module in @('App-Paths','Storage','Job-State','Space-Guard','Cleanup-Files','Cleanup-Tasks')){. (Join-Path $base ($module+'.ps1'))}
+$sourceRoot=Join-Path (Split-Path $PSScriptRoot -Parent) 'src'
+. (Join-Path $sourceRoot 'Common.ps1')
+$base = Join-Path $sourceRoot 'cleanup'
+foreach($module in @('Cleanup-State','Cleanup-Files','Cleanup-Tasks')){. (Join-Path $base ($module+'.ps1'))}
 function Assert($condition,[string]$message){if(-not $condition){throw $message}}
 $scratch=Join-Path $PSScriptRoot ('.scratch-'+[guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($scratch)
 try{
  $paths=Get-AppPaths
- Assert ($paths.Source -eq $base -and $paths.Root -eq (Split-Path $base -Parent)) 'Application layout root incorrect'
+ Assert ($paths.Source -eq $sourceRoot -and $paths.Root -eq (Split-Path $sourceRoot -Parent)) 'Application layout root incorrect'
  Assert ($paths.Assets -eq (Join-Path $paths.Root 'assets') -and $paths.Data -eq (Join-Path $paths.Root 'data')) 'Assets/data paths incorrect'
  $legacy=Join-Path $scratch 'legacy';[void][IO.Directory]::CreateDirectory($legacy)
  [IO.File]::WriteAllText((Join-Path $legacy 'preferences.json'),'{"automaticCleanup":true}')

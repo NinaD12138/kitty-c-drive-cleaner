@@ -1,16 +1,22 @@
-# kitty桌宠清理C盘
+# 🐱 kitty桌宠清理C盘
 
-一个 Windows 桌宠，支持单击随机动画、C 盘清理、休息提醒和文件迁移。
+**Windows 桌宠 · 清理C盘 · 番茄时钟**
 
-## 快速开始
+单击播放 Kitty 动画，按类别清理 C 盘缓存，也可以安排喝水、远眺和运动提醒。
 
-1. 打开 [最新版下载页](https://github.com/NinaD12138/kitty-c-drive-cleaner/releases/latest)，下载 **kitty-c-drive-cleaner-v7.1.1.zip**。
+| 🐾 Kitty 桌宠 | 🧹 清理C盘 | 🍅 番茄时钟 |
+| :---: | :---: | :---: |
+| <a href="docs/images/kitty-animation.gif"><img src="docs/images/kitty-animation.gif" height="160" alt="Kitty 桌宠喝水和眨眼的动画预览"></a> | <a href="docs/images/cleanup-selection.png"><img src="docs/images/cleanup-selection.png" height="160" alt="清理C盘的类目选择界面，默认未勾选"></a> | <a href="docs/images/pomodoro-settings.png"><img src="docs/images/pomodoro-settings.png" height="160" alt="番茄时钟设置界面，展示远眺、喝水和运动提醒"></a> |
+
+## 🚀 快速开始
+
+1. 打开 [⬇️ 最新版下载页](https://github.com/NinaD12138/kitty-c-drive-cleaner/releases/latest)，下载 **kitty-c-drive-cleaner-v7.1.1.zip**。
 2. 解压整个 ZIP。已运行旧版桌宠时，先在旧桌宠的右键菜单中选择 **退出桌宠**。
 3. 双击解压目录中的 **Start.cmd**。桌宠出现在屏幕右下方。
 
 使用 Windows 10 或 11 自带的 Windows PowerShell 5.1 和系统媒体组件。日常运行使用普通权限，执行 C 盘清理时会请求管理员授权。
 
-## 桌宠怎么用
+## 🐾 桌宠怎么用
 
 | 操作 | 效果 |
 | --- | --- |
@@ -22,7 +28,7 @@
 
 动画包含喝水、眨眼、办公室砸屏、火山和飞踢等场景。飞踢沿用原始画幅。
 
-## C 盘清理
+## 🧹 清理C盘
 
 **基础清理**支持用户和系统临时文件、常见应用缓存、Windows 更新下载缓存、系统快速安全扫描及存储感知。开始前可以按类别选择。用户选中的文件会被永久删除，占用文件、权限不足的项目和链接项会跳过。
 
@@ -32,7 +38,11 @@
 
 结果会分别显示文件的逻辑大小和 C 盘可用空间的净变化。系统后台活动也会影响可用空间。
 
-## 存储和迁移
+## 🍅 番茄时钟
+
+右键桌宠，打开 **番茄时钟设置**。可为远眺、喝水、运动和自定义休息提醒单独设置重复间隔或每天的固定时间。保存前可以预览动画，工作忙时可暂停提醒 1 小时。
+
+## 📦 存储和迁移
 
 在 **更多操作 → 存储设置** 中，可以找到文件保存位置、微信迁移指引，以及 Codex 和 Claude Code 的历史迁移工具。
 
@@ -45,7 +55,7 @@
 
 提醒配置和运行状态保存在程序目录的 **data/**，首次运行时创建。升级时退出旧版，再把原来的 **data/** 复制到新版目录，可保留原有设置。
 
-## 项目结构
+## 🛠️ 项目结构
 
 | 路径 | 内容 |
 | --- | --- |

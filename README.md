@@ -1,6 +1,10 @@
 # 🐱 kitty桌宠清理C盘
 
-**Windows 桌宠 · 清理C盘 · 番茄时钟**
+**Windows 桌宠（桌面宠物） · 清理C盘 · 番茄时钟（番茄钟）**
+
+**[⬇️ 下载 Windows 版](https://github.com/NinaD12138/kitty-c-drive-cleaner/releases/latest)** · [▶️ 25 秒演示（MP4）](https://github.com/NinaD12138/kitty-c-drive-cleaner/releases/download/v7.1.1/kitty-cleaner-demo.mp4)
+
+**Windows 10 / 11** · 解压后双击 **Start.cmd**。
 
 单击播放 Kitty 动画，按类别清理 C 盘缓存，也可以安排喝水、远眺和运动提醒。
 
@@ -10,7 +14,7 @@
 
 ## 🚀 快速开始
 
-1. 打开 [⬇️ 最新版下载页](https://github.com/NinaD12138/kitty-c-drive-cleaner/releases/latest)，下载 **kitty-c-drive-cleaner-v7.1.1.zip**。
+1. 在最新版下载页的 **Assets** 下，下载以 **kitty-c-drive-cleaner** 开头的 ZIP 压缩包。
 2. 解压整个 ZIP。已运行旧版桌宠时，先在旧桌宠的右键菜单中选择 **退出桌宠**。
 3. 双击解压目录中的 **Start.cmd**。桌宠出现在屏幕右下方。
 
